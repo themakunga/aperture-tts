@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" role="img" aria-labelledby="title desc">
+  <title id="title">Aperture TTS</title>
+  <desc id="desc">A dark terminal window with an Aperture TTS title, orange and blue portals, and an audio waveform.</desc>
+  <defs>
+    <linearGradient id="screen" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#121b22"/>
+      <stop offset="1" stop-color="#080e14"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#87bdc4" stroke-opacity=".08"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="520" rx="18" fill="#090d12"/>
+  <rect x="17" y="17" width="1566" height="486" rx="12" fill="url(#screen)" stroke="#34424a" stroke-width="2"/>
+  <path d="M29 17h1542a12 12 0 0 1 12 12v44H17V29a12 12 0 0 1 12-12z" fill="#202b33"/>
+  <path d="M17 73h1566" stroke="#43525a" stroke-width="2"/>
+  <circle cx="50" cy="45" r="8" fill="#f67763"/>
+  <circle cx="78" cy="45" r="8" fill="#e9be6a"/>
+  <circle cx="106" cy="45" r="8" fill="#8aba8c"/>
+  <text x="800" y="52" text-anchor="middle" fill="#9aaeb5" font-family="monospace" font-size="19">aperture@science: ~/aperture-tts</text>
+  <path fill="url(#grid)" d="M18 74h1564v416H18z"/>
+
+  <g font-family="monospace">
+    <text x="70" y="132" fill="#779099" font-size="21">// APERTURE SCIENCE  /  VOICE INTERFACE</text>
+    <text x="70" y="239" fill="#e1eff0" font-size="82" font-weight="bold" letter-spacing="3">APERTURE</text>
+    <text x="565" y="239" fill="#59d0e3" font-size="82" font-weight="bold" letter-spacing="3">TTS</text>
+    <text x="72" y="292" fill="#9cb5bb" font-size="24" letter-spacing="2">TEXT TO SPEECH  •  TERMINAL EDITION</text>
+
+    <text x="72" y="366" fill="#f5a34c" font-size="23">$</text>
+    <text x="100" y="366" fill="#d6e4e3" font-size="23">glados en "Hello, test subject."</text>
+    <rect x="558" y="346" width="13" height="25" fill="#62d6e5"/>
+    <text x="72" y="427" fill="#78919a" font-size="18">[ LOCAL ]</text>
+    <text x="228" y="427" fill="#78919a" font-size="18">[ EN / ES ]</text>
+    <text x="405" y="427" fill="#78919a" font-size="18">[ CLI + TUI ]</text>
+  </g>
+
+  <g fill="none">
+    <ellipse cx="1194" cy="244" rx="47" ry="110" stroke="#ec862c" stroke-width="12"/>
+    <ellipse cx="1194" cy="244" rx="37" ry="100" stroke="#ffd28d" stroke-width="3"/>
+    <ellipse cx="1350" cy="244" rx="47" ry="110" stroke="#18aacb" stroke-width="12"/>
+    <ellipse cx="1350" cy="244" rx="37" ry="100" stroke="#b2f6ff" stroke-width="3"/>
+    <path d="M1094 390h75m14 0v-12m19 25v-25m19 37v-49m19 64v-78m19 100v-122m19 100v-78m19 64v-49m19 37v-25m19 12h74" stroke="#5dbbc9" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <path d="M18 488h782" stroke="#e88934" stroke-width="4"/>
+  <path d="M800 488h782" stroke="#32b6ce" stroke-width="4"/>
+</svg>

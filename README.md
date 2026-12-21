@@ -1,5 +1,12 @@
 # Aperture TTS
 
+![Aperture TTS terminal banner with two portals and an audio waveform](assets/banner.svg)
+
+[![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![License: Non-Commercial](https://img.shields.io/badge/license-non--commercial-F28C28)](LICENSE)
+![Languages: English and Spanish](https://img.shields.io/badge/languages-English%20%7C%20Spanish-008F95)
+[![Pre-commit](https://img.shields.io/badge/pre--commit-enabled-FAB040?logo=pre-commit&logoColor=black)](https://pre-commit.com/)
+
 Licensed under the [Aperture TTS Non-Commercial License](LICENSE).
 
 Local text-to-speech commands and a terminal UI for GLaDOS, Wheatley, and Cave

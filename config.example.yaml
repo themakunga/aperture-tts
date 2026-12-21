@@ -1,0 +1,17 @@
+piper: piper
+ui:
+  theme: tokyo-night
+# Piper voices are discovered at models/<character>/<language>/model.onnx or
+# ~/.local/share/aperture-tts/models/<character>/<language>/model.onnx.
+# Set model_dir to use another directory. Paths are relative to this file.
+# model_dir: models
+
+# Configure the original English GLaDOS engine when it is installed:
+# voices:
+#   glados:
+#     en:
+#       engine: glados-legacy
+#       command: /path/to/python
+#       args: [/path/to/GLaDOS-TTS/speak.py]
+
+# player: afplay

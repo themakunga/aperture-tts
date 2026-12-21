@@ -1,24 +1,111 @@
 # Aperture TTS
 
-A Go project for text-to-speech inspired by characters from the Portal series,
-including GLaDOS, Wheatley, and Cave Johnson. The planned languages are Spanish
-and English.
+Local text-to-speech commands and a terminal UI for GLaDOS, Wheatley, and Cave
+Johnson in Spanish and English. The Go application delegates synthesis to a
+compatible Piper installation or the original English GLaDOS command. It does
+not include character models.
 
-The speech engine, voices, and language support have not been implemented yet.
+## Install
+
+Install Go 1.26 or later and Piper, then build the commands:
+
+```sh
+go install ./cmd/...
+```
+
+This installs `glados`, `wheatley`, `cave`, `aperture-tts`, and
+`aperture-hook` in `$(go env GOPATH)/bin`. Ensure that directory is on `PATH`.
+On macOS, playback uses `afplay`; on Linux, it uses the first available of
+`pw-play`, `paplay`, and `aplay`. A different executable can be configured.
+
+Place a Piper ONNX model and its JSON configuration at:
+
+```text
+~/.local/share/aperture-tts/models/<character>/<language>/model.onnx
+~/.local/share/aperture-tts/models/<character>/<language>/model.onnx.json
+```
+
+Characters are `glados`, `wheatley`, and `cave`; languages are `es` and `en`.
+When running from the project directory, `models/` is also searched. Models
+must be acquired or trained separately. A missing voice returns an error rather
+than falling back to another character or language.
+
+For custom paths, a different player, or the original English GLaDOS engine,
+copy [config.example.yaml](config.example.yaml) to the path printed by your
+operating system's user configuration directory, followed by
+`aperture-tts/config.yaml`. On macOS this is
+`~/Library/Application Support/aperture-tts/config.yaml`; on Linux it is
+`~/.config/aperture-tts/config.yaml` unless `XDG_CONFIG_HOME` is set. Paths in
+the YAML file are relative to that file. `APERTURE_TTS_CONFIG` selects another
+configuration, and `APERTURE_TTS_MODELS` selects another model directory.
+
+The original English GLaDOS engine requires its own working Python environment
+and model assets. Configure its Python executable and `speak.py` path using
+the `glados-legacy` example. This integration has not been validated against a
+complete English model installation.
+
+## Command line
+
+```sh
+glados es 'Hola. La ciencia continúa.'
+wheatley en 'Hello there.'
+cave es --output cave.wav --no-play 'Esto es una prueba.'
+printf '%s\n' 'La operación ha terminado.' | glados es
+```
+
+Options follow the language and precede the text. Output is played unless
+`--no-play` is set; use `--output` to retain a WAV file. Standard input is
+accepted for automation. A missing model, unavailable engine, or playback
+failure produces a nonzero exit code.
+
+## Pauses and emphasis
+
+Plain punctuation is passed to the voice engine. An explicitly supported SSML
+subset can control pauses, volume emphasis, and speaking rate:
+
+```sh
+glados es '<speak>Hola.<break time="500ms"/><emphasis level="strong">Escucha.</emphasis><prosody rate="80%">Más despacio.</prosody></speak>'
+```
+
+Supported elements are `speak`, `break time="..."`, `emphasis` with `strong`,
+`moderate`, or `reduced`, and `prosody rate="...%"` from 50% to 200%. Pauses
+are limited to 10 seconds each and one minute total. Unsupported tags produce
+an error. Emphasis adjusts volume and, for strong emphasis, speed; it is not an
+emotional voice control. The legacy GLaDOS engine does not support rate changes.
+
+## Terminal UI
+
+Run `aperture-tts`. Use `Ctrl+N` and `Ctrl+P` to select a character, `Tab` to
+change language, and `Ctrl+T` to cycle themes. Type in the text box; `Enter`
+adds a line, and `Shift+Enter` plays the text. Some terminals cannot distinguish
+`Shift+Enter`; use `Ctrl+S` there. `Ctrl+C` exits.
+
+Themes are `tokyo-night`, `catppuccin-mocha`, `cyberpunk`, and
+`solarized-dark`. Set `ui.theme` in YAML for the initial theme.
+
+## Agent hooks
+
+`aperture-hook` emits a generic spoken notification and does not read or repeat
+hook input. Connect it to the event mechanism of the agent in use:
+
+```sh
+aperture-hook --event input --character glados --lang es
+aperture-hook --event failure --character wheatley --lang en
+aperture-hook --event complete --character cave --lang en --text 'The experiment is complete.'
+```
+
+Events are `start`, `complete`, `failure`, `input`, and `permission`. These
+commands do not install or enable hooks in any agent. Each hook needs a locally
+configured voice and audio player; permission decisions remain with the user.
+Use `--text` to supply a custom phrase for a personality. Do not pass private
+agent event data to speech without an explicit decision to do so.
 
 ## Development
 
-Install the Git hooks with an existing `pre-commit` installation:
+With `pre-commit` available, install the repository hooks and run checks:
 
 ```sh
 pre-commit install --install-hooks
-```
-
-The hooks format Markdown and YAML, check YAML and Markdown, and validate commit
-messages using Conventional Commits. Run all file checks with:
-
-```sh
 pre-commit run --all-files
+go test ./...
 ```
-
-Example commit message: `feat: add speech synthesis`.

@@ -35,3 +35,17 @@ repos:
         pass_filenames: true
         additional_dependencies:
           - '@commitlint/config-conventional@19.8.1'
+  - repo: local
+    hooks:
+      - id: gofmt
+        name: Format Go
+        entry: go fmt ./...
+        language: system
+        pass_filenames: false
+        files: '\.go$'
+      - id: go-test
+        name: Test Go
+        entry: go test ./...
+        language: system
+        pass_filenames: false
+        files: '(\.go$|^go\.(mod|sum)$)'

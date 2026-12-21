@@ -10,20 +10,23 @@
 Licensed under the [Aperture TTS Non-Commercial License](LICENSE).
 
 Local text-to-speech commands and a terminal UI for GLaDOS, Wheatley, and Cave
-Johnson in Spanish and English. The Go application delegates synthesis to a
-compatible Piper installation or the original English GLaDOS command. It does
-not include character models.
+Johnson in Spanish and English. The Go application runs the original English
+GLaDOS ONNX models through ONNX Runtime and supports compatible Piper voices
+and the original English GLaDOS command as alternative engines. Character
+models are distributed separately.
 
 ## Install
 
-Install Go 1.26 or later and Piper, then build the commands:
+Install Go 1.26 or later and build the commands. Piper is required for Piper
+voices; the native English GLaDOS voice requires CGO and ONNX Runtime 1.23 or
+later as a shared library:
 
 ```sh
 go install ./cmd/...
 ```
 
-This installs `glados`, `wheatley`, `cave`, `aperture-tts`, and
-`aperture-hook` in `$(go env GOPATH)/bin`. Ensure that directory is on `PATH`.
+This installs `glados`, `wheatley`, `cave`, `aperture-tts`,
+`aperture-hook`, and `aperture-models` in `$(go env GOPATH)/bin`. Ensure that directory is on `PATH`.
 On macOS, playback uses `afplay`; on Linux, it uses the first available of
 `pw-play`, `paplay`, and `aplay`. A different executable can be configured.
 
@@ -48,10 +51,37 @@ operating system's user configuration directory, followed by
 the YAML file are relative to that file. `APERTURE_TTS_CONFIG` selects another
 configuration, and `APERTURE_TTS_MODELS` selects another model directory.
 
-The original English GLaDOS engine requires its own working Python environment
-and model assets. Configure its Python executable and `speak.py` path using
-the `glados-legacy` example. This integration has not been validated against a
-complete English model installation.
+### English GLaDOS voice
+
+Download and install the original inference assets from the project's
+[voice-model repository](https://github.com/themakunga/aperture-tts-models):
+
+```sh
+make download-voice-glados-en
+make install-voice VOICE=glados/en
+export ONNXRUNTIME_SHARED_LIBRARY_PATH=/absolute/path/to/libonnxruntime.dylib
+glados en 'The experiment is ready.'
+```
+
+On Linux, use the path to `libonnxruntime.so`. Alternatively set
+`onnx_runtime` in the YAML configuration. The downloader verifies the files
+and does not overwrite existing assets with different contents. A local
+`models/glados/en` directory is also discovered when running from the project.
+If both original GLaDOS and Piper models are present for English GLaDOS, the
+original models take precedence. Builds with CGO disabled cannot use this
+engine.
+
+The inference models and dictionaries originate from
+[nimaid/GLaDOS-TTS](https://github.com/nimaid/GLaDOS-TTS) and its referenced
+[dnhkng/GLaDOS release](https://github.com/dnhkng/GlaDOS/releases/tag/0.1).
+The Go phonemizer follows the original implementation. See the
+[third-party notice](third_party/nimaid-glados-tts/NOTICE.md) and
+[MIT license](third_party/nimaid-glados-tts/LICENSE). These are pretrained
+inference assets; the original training dataset is not included. Model and
+character rights must be considered separately.
+
+The optional `glados-legacy` integration requires its own Python environment;
+configure it using the example in `config.example.yaml`.
 
 ## Command line
 
@@ -115,7 +145,7 @@ make uninstall-voices
 The named forms also work, for example `make install-voice-glados-es` and
 `make uninstall-voice-glados-es`. Installation copies models from `models/` or
 the directory specified by `MODELS_SOURCE`; `install-voices` installs all
-available complete model pairs. Model files must be obtained separately.
+available complete model pairs or the English GLaDOS asset bundle.
 Uninstall targets remove the selected installed files. Existing different
 files are protected during installation; use `FORCE=1` to replace them.
 

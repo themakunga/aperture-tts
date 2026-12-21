@@ -6,6 +6,7 @@ require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.2.0
 	charm.land/lipgloss/v2 v2.0.6
+	github.com/yalue/onnxruntime_go v1.25.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

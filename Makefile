@@ -5,10 +5,10 @@ MODELS_SOURCE ?= models
 VOICE ?=
 FORCE ?= 0
 
-COMMANDS := aperture-tts aperture-hook glados wheatley cave
+COMMANDS := aperture-tts aperture-hook aperture-models glados wheatley cave
 VOICES := glados/es glados/en wheatley/es wheatley/en cave/es cave/en
 
-.PHONY: build test run install install-tui install-voice install-voices \
+.PHONY: build test run install install-tui install-voice install-voices download-voice-glados-en \
 	uninstall uninstall-tui uninstall-voice uninstall-voices
 
 build:
@@ -20,6 +20,9 @@ test:
 
 run:
 	$(GO) run ./cmd/aperture-tts
+
+download-voice-glados-en:
+	$(GO) run ./cmd/aperture-models --dir "$(MODELS_SOURCE)" glados en
 
 install: build
 	@mkdir -p "$(BIN_DIR)"
@@ -40,20 +43,28 @@ install-tui:
 install-voice:
 	@case "$(VOICE)" in glados/es|glados/en|wheatley/es|wheatley/en|cave/es|cave/en) ;; \
 		*) echo "Set VOICE to a character/language, for example glados/es." >&2; exit 2;; esac
-	@test -f "$(MODELS_SOURCE)/$(VOICE)/model.onnx" && test -f "$(MODELS_SOURCE)/$(VOICE)/model.onnx.json" || \
-		{ echo "Missing model.onnx or model.onnx.json for $(VOICE)." >&2; exit 1; }
-	@set -e; for file in model.onnx model.onnx.json; do \
+	@set -e; files="model.onnx model.onnx.json"; \
+	if [ "$(VOICE)" = glados/en ] && [ -f "$(MODELS_SOURCE)/$(VOICE)/glados.onnx" ]; then \
+		files="glados.onnx glados.onnx.json phomenizer_en.onnx lang_phoneme_dict.pkl token_to_idx.pkl idx_to_token.pkl phoneme_to_id.pkl"; \
+	fi; \
+	for file in $$files; do \
+		[ -f "$(MODELS_SOURCE)/$(VOICE)/$$file" ] || { echo "Missing $$file for $(VOICE)." >&2; exit 1; }; \
+	done; \
+	for file in $$files; do \
 		if [ -e "$(DATA_DIR)/models/$(VOICE)/$$file" ] && ! cmp -s "$(MODELS_SOURCE)/$(VOICE)/$$file" "$(DATA_DIR)/models/$(VOICE)/$$file" && [ "$(FORCE)" != 1 ]; then \
 			echo "Refusing to overwrite $(DATA_DIR)/models/$(VOICE)/$$file; use FORCE=1." >&2; exit 1; \
 		fi; \
+	done; \
+	mkdir -p "$(DATA_DIR)/models/$(VOICE)"; \
+	for file in $$files; do \
+		if ! cmp -s "$(MODELS_SOURCE)/$(VOICE)/$$file" "$(DATA_DIR)/models/$(VOICE)/$$file"; then \
+			install -m 644 "$(MODELS_SOURCE)/$(VOICE)/$$file" "$(DATA_DIR)/models/$(VOICE)/$$file"; \
+		fi; \
 	done
-	@mkdir -p "$(DATA_DIR)/models/$(VOICE)"
-	@install -m 644 "$(MODELS_SOURCE)/$(VOICE)/model.onnx" "$(DATA_DIR)/models/$(VOICE)/model.onnx"
-	@install -m 644 "$(MODELS_SOURCE)/$(VOICE)/model.onnx.json" "$(DATA_DIR)/models/$(VOICE)/model.onnx.json"
 
 install-voices:
 	@set -e; found=0; for voice in $(VOICES); do \
-		if [ -f "$(MODELS_SOURCE)/$$voice/model.onnx" ] || [ -f "$(MODELS_SOURCE)/$$voice/model.onnx.json" ]; then \
+		if [ -f "$(MODELS_SOURCE)/$$voice/model.onnx" ] || [ -f "$(MODELS_SOURCE)/$$voice/model.onnx.json" ] || [ -f "$(MODELS_SOURCE)/$$voice/glados.onnx" ]; then \
 			$(MAKE) install-voice VOICE="$$voice"; found=1; \
 		fi; \
 	done; [ "$$found" -eq 1 ] || { echo "No voice models found in $(MODELS_SOURCE)." >&2; exit 1; }
@@ -71,6 +82,11 @@ uninstall-voice:
 	@case "$(VOICE)" in glados/es|glados/en|wheatley/es|wheatley/en|cave/es|cave/en) ;; \
 		*) echo "Set VOICE to a character/language, for example glados/es." >&2; exit 2;; esac
 	rm -f "$(DATA_DIR)/models/$(VOICE)/model.onnx" "$(DATA_DIR)/models/$(VOICE)/model.onnx.json"
+	@if [ "$(VOICE)" = glados/en ]; then \
+		for file in glados.onnx glados.onnx.json phomenizer_en.onnx lang_phoneme_dict.pkl token_to_idx.pkl idx_to_token.pkl phoneme_to_id.pkl; do \
+			rm -f "$(DATA_DIR)/models/$(VOICE)/$$file"; \
+		done; \
+	fi
 
 uninstall-voices:
 	@set -e; for voice in $(VOICES); do $(MAKE) uninstall-voice VOICE="$$voice"; done

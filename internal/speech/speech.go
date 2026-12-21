@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/themakunga/aperture-tts/internal/config"
+	"github.com/themakunga/aperture-tts/internal/glados"
 	"github.com/themakunga/aperture-tts/internal/markup"
 )
 
@@ -158,13 +159,37 @@ func SynthesizeAtRate(ctx context.Context, cfg config.Config, character, languag
 			}
 			args := append(append([]string{}, voice.Args...), "-t", segment.Text, "-q", "-o", path)
 			cmd = exec.CommandContext(ctx, voice.Command, args...)
+		case "glados-native":
+			if voice.Model == "" {
+				return fmt.Errorf("native GLaDOS voice requires a model")
+			}
+			samples, sampleRate, err := glados.Synthesize(ctx, voice.Model, voice.Config, cfg.ONNXRuntime, segment.Text, segment.Rate)
+			if err != nil {
+				return fmt.Errorf("synthesis failed: %w", err)
+			}
+			pcm := make([]byte, len(samples)*2)
+			for j, sample := range samples {
+				scaled := float64(sample) * 32767
+				if scaled > 32767 {
+					scaled = 32767
+				}
+				if scaled < -32768 {
+					scaled = -32768
+				}
+				binary.LittleEndian.PutUint16(pcm[j*2:j*2+2], uint16(int16(scaled)))
+			}
+			if err := writeWAV(path, waveFormat{channels: 1, rate: uint32(sampleRate), bits: 16}, pcm); err != nil {
+				return err
+			}
 		default:
 			return fmt.Errorf("unsupported voice engine %q", voice.Engine)
 		}
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("synthesis failed: %w: %s", err, strings.TrimSpace(stderr.String()))
+		if cmd != nil {
+			var stderr bytes.Buffer
+			cmd.Stderr = &stderr
+			if err := cmd.Run(); err != nil {
+				return fmt.Errorf("synthesis failed: %w: %s", err, strings.TrimSpace(stderr.String()))
+			}
 		}
 		f, pcm, err := readWAV(path)
 		if err != nil {

@@ -1,10 +1,14 @@
 piper: piper
+# Required for the native English GLaDOS voice unless the shared library is
+# available through the system loader or ONNXRUNTIME_SHARED_LIBRARY_PATH.
+# onnx_runtime: /path/to/libonnxruntime.dylib
 ui:
   theme: aperture
 # Piper voices are discovered at models/<character>/<language>/model.onnx or
 # ~/.local/share/aperture-tts/models/<character>/<language>/model.onnx.
 # Set model_dir to use another directory. Paths are relative to this file.
 # model_dir: models
+# The original English GLaDOS assets are discovered in models/glados/en.
 
 # Configure the original English GLaDOS engine when it is installed:
 # voices:

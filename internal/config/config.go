@@ -18,10 +18,11 @@ type Voice struct {
 }
 
 type Config struct {
-	Piper    string `yaml:"piper"`
-	Player   string `yaml:"player"`
-	ModelDir string `yaml:"model_dir"`
-	UI       struct {
+	Piper       string `yaml:"piper"`
+	Player      string `yaml:"player"`
+	ModelDir    string `yaml:"model_dir"`
+	ONNXRuntime string `yaml:"onnx_runtime"`
+	UI          struct {
 		Theme string `yaml:"theme"`
 	} `yaml:"ui"`
 	Voices map[string]map[string]Voice `yaml:"voices"`
@@ -54,6 +55,9 @@ func Load(path string) (Config, error) {
 	}
 	if cfg.ModelDir != "" && !filepath.IsAbs(cfg.ModelDir) {
 		cfg.ModelDir = filepath.Join(filepath.Dir(path), cfg.ModelDir)
+	}
+	if cfg.ONNXRuntime != "" && !filepath.IsAbs(cfg.ONNXRuntime) {
+		cfg.ONNXRuntime = filepath.Join(filepath.Dir(path), cfg.ONNXRuntime)
 	}
 	for character, languages := range cfg.Voices {
 		for language, voice := range languages {
@@ -92,6 +96,12 @@ func (c Config) Voice(character, language string) (Voice, error) {
 			}
 		}
 		for _, dir := range dirs {
+			if character == "glados" && language == "en" {
+				path := filepath.Join(dir, character, language, "glados.onnx")
+				if info, err := os.Stat(path); err == nil && !info.IsDir() {
+					return Voice{Engine: "glados-native", Model: path}, nil
+				}
+			}
 			path := filepath.Join(dir, character, language, "model.onnx")
 			if info, err := os.Stat(path); err == nil && !info.IsDir() {
 				return Voice{Engine: "piper", Model: path}, nil

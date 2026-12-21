@@ -1,6 +1,6 @@
 piper: piper
 ui:
-  theme: tokyo-night
+  theme: aperture
 # Piper voices are discovered at models/<character>/<language>/model.onnx or
 # ~/.local/share/aperture-tts/models/<character>/<language>/model.onnx.
 # Set model_dir to use another directory. Paths are relative to this file.

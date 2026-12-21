@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -83,6 +84,14 @@ func writeWAV(path string, format waveFormat, audio []byte) error {
 
 // Synthesize renders text or supported SSML into a WAV file.
 func Synthesize(ctx context.Context, cfg config.Config, character, language, text, output string) error {
+	return SynthesizeAtRate(ctx, cfg, character, language, text, output, 1)
+}
+
+// SynthesizeAtRate applies a global speaking rate in addition to SSML prosody.
+func SynthesizeAtRate(ctx context.Context, cfg config.Config, character, language, text, output string, rate float64) error {
+	if math.IsNaN(rate) || math.IsInf(rate, 0) || rate < 0.5 || rate > 2 {
+		return fmt.Errorf("speaking rate must be between 0.5 and 2.0")
+	}
 	voice, err := cfg.Voice(character, language)
 	if err != nil {
 		return err
@@ -119,6 +128,7 @@ func Synthesize(ctx context.Context, cfg config.Config, character, language, tex
 			pending += segment.Pause
 			continue
 		}
+		segment.Rate *= rate
 		path := filepath.Join(dir, fmt.Sprintf("segment-%d.wav", i))
 		var cmd *exec.Cmd
 		switch voice.Engine {
@@ -189,6 +199,16 @@ func Synthesize(ctx context.Context, cfg config.Config, character, language, tex
 		audio = append(audio, make([]byte, int64(format.rate)*int64(format.channels)*2*int64(pending)/int64(time.Second))...)
 	}
 	return writeWAV(output, format, audio)
+}
+
+// Duration returns the duration of a supported PCM WAV file.
+func Duration(path string) (time.Duration, error) {
+	format, audio, err := readWAV(path)
+	if err != nil {
+		return 0, err
+	}
+	bytesPerSecond := int64(format.rate) * int64(format.channels) * int64(format.bits/8)
+	return time.Duration(int64(len(audio)) * int64(time.Second) / bytesPerSecond), nil
 }
 
 func Play(ctx context.Context, player, path string) error {

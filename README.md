@@ -1,5 +1,7 @@
 # Aperture TTS
 
+Licensed under the [Aperture TTS Non-Commercial License](LICENSE).
+
 Local text-to-speech commands and a terminal UI for GLaDOS, Wheatley, and Cave
 Johnson in Spanish and English. The Go application delegates synthesis to a
 compatible Piper installation or the original English GLaDOS command. It does

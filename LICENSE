@@ -1,0 +1,93 @@
+Aperture TTS Non-Commercial License
+Version 1.0 — December 2026
+
+Copyright (c) 2026 Nicolás Martínez (@themakunga).
+
+1. Scope
+This license applies only to the original software, source code, documentation,
+and other materials in Aperture TTS that the project's rights holders have
+authority to license. Third-party dependencies, assets, and contributions
+subject to separate terms remain governed by their respective licenses.
+
+2. Permissions
+Permission is granted, free of charge, to any person obtaining a copy of the
+covered materials to use, study, reproduce, modify, build, and distribute them,
+including modified versions and forks, exclusively for non-commercial purposes
+and subject to the conditions below.
+
+Personal, hobby, educational, and research use is permitted provided that it
+is non-commercial.
+
+3. Non-commercial restriction
+Neither the covered materials nor modified versions may be used, distributed,
+or offered for commercial advantage, monetary compensation, or business
+purposes under this license, whether directly or indirectly.
+
+Prohibited uses include selling copies or access, offering paid or
+advertising-supported services based on the software, incorporating it into
+commercial products, and using it to produce monetized content or support
+commercial operations.
+
+Any commercial use requires separate prior written permission from the
+applicable rights holders. Permission from the project maintainer alone does
+not authorize the use of any third-party intellectual property.
+
+4. Attribution and redistribution
+Every distribution of covered materials, in source or binary form, must
+retain this license, the copyright notice, and applicable third-party
+notices. Modified versions must identify that changes have been made and
+must preserve the non-commercial restriction for the covered materials.
+
+No distribution may imply affiliation with or endorsement by the original
+project maintainers or by Valve Corporation.
+
+5. Valve intellectual property
+Aperture TTS is an independent, unofficial fan project inspired by the Portal
+video game series. Portal, Aperture Science, GLaDOS, Wheatley, and Cave Johnson,
+including their original character designs and associated intellectual
+property, belong to Valve Corporation and, where applicable, their respective
+rights holders.
+
+The project does not claim ownership of those characters, trademarks,
+original dialogue, voice performances, recordings, or other game assets.
+All rights in those materials remain with their respective rights holders.
+
+Aperture TTS is not affiliated with, endorsed, sponsored, or authorized by
+Valve Corporation. References to Valve and its characters are made solely
+to identify the project's inspiration and intended integrations.
+
+Valve legal information: https://store.steampowered.com/legal/licenses
+
+6. Voice models and generated audio
+The repository does not include character voice models. External voice
+models, recordings, training datasets, and synthesis engines must be obtained
+and used separately in accordance with their own licenses and applicable law.
+
+This license does not grant any right to copy, extract, reproduce, train on,
+or distribute Valve-owned material or third-party voice recordings, nor does
+it grant a license to character voices or voice performances.
+
+Use of the software to generate audio for commercial purposes is prohibited.
+Non-commercial use does not by itself authorize the use or distribution of
+any third-party material or generated audio that requires separate permission.
+The rights and permissions applicable to generated audio must be evaluated
+separately.
+
+7. Termination
+The permissions granted by this license terminate automatically if its
+conditions are violated. All rights not expressly granted are reserved.
+
+Nothing in this license limits rights or exceptions available under applicable
+law, or changes the terms of separately licensed third-party materials.
+
+8. Disclaimer
+The covered materials are provided as is, without warranties of any kind,
+whether express or implied, including fitness for a particular purpose,
+merchantability, and non-infringement.
+
+To the fullest extent permitted by applicable law, the project authors and
+contributors are not liable for any loss, damage, or claim arising from the
+use, distribution, or inability to use the software.
+
+This is a custom source-available license, not an OSI-approved open-source
+license.

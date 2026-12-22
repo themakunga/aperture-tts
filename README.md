@@ -1,5 +1,7 @@
 # Aperture TTS
 
+[English](README.md) | [Español](README.es.md)
+
 ![Aperture TTS terminal banner with two portals and an audio waveform](assets/banner.svg)
 
 [![Go 1.26+](https://img.shields.io/badge/Go-1.26%2B-00ADD8?logo=go&logoColor=white)](https://go.dev/)
@@ -17,7 +19,50 @@ models are distributed separately.
 
 ## Install
 
-Install Go 1.26 or later and build the commands. Piper is required for Piper
+### Download a release
+
+Download the archive for your system from [GitHub Releases](https://github.com/themakunga/aperture-tts/releases/latest)
+once a release has been published. Archives contain all six commands, the
+configuration example, and license notices. Available targets are Linux and
+macOS on `amd64` and `arm64`, and Windows on `amd64`. Models, Piper, and ONNX
+Runtime are installed separately.
+
+On Linux or macOS, replace the filename with the downloaded archive:
+
+```sh
+tar -xzf aperture-tts_v1.0.0_darwin_arm64.tar.gz
+cd aperture-tts_v1.0.0_darwin_arm64
+mkdir -p ~/.local/bin
+cp aperture-tts aperture-hook aperture-models glados wheatley cave ~/.local/bin/
+```
+
+Choose `linux_amd64`, `linux_arm64`, `darwin_amd64`, or `darwin_arm64` for your
+system, and ensure `~/.local/bin` is on `PATH`.
+
+On Windows x64, in PowerShell, replace the filename and version as needed:
+
+```powershell
+Expand-Archive .\aperture-tts_v1.0.0_windows_amd64.zip -DestinationPath .
+cd .\aperture-tts_v1.0.0_windows_amd64
+.\aperture-tts.exe
+```
+
+Keep the directory on `PATH` to invoke the commands elsewhere. Windows playback
+requires a configured audio player executable that accepts a WAV path; see
+`player` in `config.example.yaml`. To save audio without playback, use
+`--output speech.wav --no-play`. Download voice models with
+`aperture-models --dir <models-directory> glados es` or `glados en`, and set
+`APERTURE_TTS_MODELS` to that directory if it is not a default search path.
+English GLaDOS also requires the ONNX Runtime shared library; Piper voices
+require Piper. See the voice sections below.
+
+Each release includes a `SHA256SUMS` file for checking archive integrity. The
+release workflow is run manually from GitHub Actions, with a patch, minor, or
+major increment or an explicit version. It checks the code before publishing.
+
+### Build from source
+
+Install Go 1.26.12 or later and build the commands. Piper is required for Piper
 voices; the native English GLaDOS voice requires CGO and ONNX Runtime 1.23 or
 later as a shared library:
 

@@ -1,0 +1,155 @@
+name: Release
+
+'on':
+  workflow_dispatch:
+    inputs:
+      increment:
+        description: Version increment (ignored when version is provided)
+        type: choice
+        required: true
+        default: patch
+        options: [patch, minor, major]
+      version:
+        description: Optional explicit stable version, for example v1.2.3
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yaml
+
+  version:
+    name: Select version
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        name: Validate and select version
+        shell: bash
+        env:
+          INCREMENT: ${{ inputs.increment }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version="$REQUESTED_VERSION"
+          if [[ -z "$version" ]]; then
+            pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+            latest=$(git tag --list 'v*' --sort=-version:refname |
+              awk -v pattern="$pattern" '$0 ~ pattern && !seen {print; seen = 1}')
+            latest=${latest:-v0.0.0}
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            case "$INCREMENT" in
+              patch) patch=$((patch + 1)) ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              *) echo 'Invalid increment' >&2; exit 1 ;;
+            esac
+            version="v${major}.${minor}.${patch}"
+          fi
+          if [[ ! "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Version must use the format v1.2.3.' >&2; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            echo "Tag $version already exists." >&2; exit 1
+          fi
+          echo "tag=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.os }} / ${{ matrix.arch }}
+    needs: [checks, version]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            os: linux
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            os: linux
+            arch: arm64
+          - runner: macos-15-intel
+            os: darwin
+            arch: amd64
+          - runner: macos-latest
+            os: darwin
+            arch: arm64
+          - runner: windows-latest
+            os: windows
+            arch: amd64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - name: Build and package commands
+        shell: bash
+        env:
+          CGO_ENABLED: '1'
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          name="aperture-tts_${RELEASE_TAG}_${GOOS}_${GOARCH}"
+          mkdir -p "$name"
+          suffix=''
+          if [[ "$GOOS" == windows ]]; then suffix='.exe'; fi
+          for command in aperture-tts aperture-hook aperture-models glados wheatley cave; do
+            go build -trimpath -o "$name/$command$suffix" "./cmd/$command"
+          done
+          cp LICENSE README.md README.es.md config.example.yaml "$name/"
+          cp -R third_party "$name/"
+          if [[ "$GOOS" == windows ]]; then
+            7z a -tzip "$name.zip" "$name" >/dev/null
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}-${{ matrix.arch }}
+          path: aperture-tts_*.${{ matrix.os == 'windows' && 'zip' || 'tar.gz' }}
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub release
+    needs: [checks, version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish archives and checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cd dist
+          shopt -s nullglob
+          archives=(aperture-tts_*.tar.gz aperture-tts_*.zip)
+          if [[ ${#archives[@]} -ne 5 ]]; then echo 'Expected five archives.' >&2; exit 1; fi
+          sha256sum "${archives[@]}" > SHA256SUMS
+          gh release create "$RELEASE_TAG" "${archives[@]}" SHA256SUMS \
+            --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes --latest

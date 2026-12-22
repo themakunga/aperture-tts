@@ -1,0 +1,45 @@
+name: Continuous integration
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Tests and quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          go-version-file-latest-patch: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Install pre-commit
+        run: python -m pip install pre-commit==4.5.1
+      - name: Validate formatting and repository files
+        run: pre-commit run --all-files
+      - name: Lint Go
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+          # Existing unchecked cleanup and diagnostic writes need a separate audit.
+          args: --disable=errcheck
+      - name: Lint workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Test with race detector and coverage
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: Report coverage
+        run: go tool cover -func=coverage.out
+      - name: Check known Go vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.6.0 ./...

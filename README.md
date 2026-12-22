@@ -147,6 +147,8 @@ emotional voice control. The legacy GLaDOS engine does not support rate changes.
 
 ## Terminal UI
 
+![Aperture TTS terminal interface showing voice selection and the Aperture Science logo](assets/exampleimg.png)
+
 Run `aperture-tts`. Use `Ctrl+E` to edit the message and `Esc` to return to
 navigation. In navigation mode, up/down select a character and left/right set
 the speed for the next playback. `Tab` changes language, `Ctrl+T` cycles

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -20,14 +21,16 @@ type Segment struct {
 
 type style struct{ rate, volume float64 }
 
-// Parse accepts plain text or a small, explicitly validated SSML subset.
+var shorthand = regexp.MustCompile(`(?i)\.\.\.\([0-9]+\)|\((?:enojado|enojada|angry|feliz|happy|sarcástico|sarcástica|sarcastico|sarcastica|sarcastic|neutral)\)`)
+
+// Parse accepts plain text with optional shorthand, or a validated SSML subset.
 func Parse(input string) ([]Segment, error) {
 	input = strings.TrimSpace(input)
 	if input == "" {
 		return nil, fmt.Errorf("text is empty")
 	}
 	if !strings.HasPrefix(input, "<") {
-		return []Segment{{Text: input, Rate: 1, Volume: 1}}, nil
+		return parseShorthand(input)
 	}
 	decoder := xml.NewDecoder(strings.NewReader(input))
 	styles := []style{{1, 1}}
@@ -153,6 +156,53 @@ func Parse(input string) ([]Segment, error) {
 	}
 	if !rootSeen || !rootClosed || len(segments) == 0 {
 		return nil, fmt.Errorf("SSML has no speech or pauses")
+	}
+	return segments, nil
+}
+
+func parseShorthand(input string) ([]Segment, error) {
+	var segments []Segment
+	current := style{1, 1}
+	var totalPause time.Duration
+	start := 0
+	for _, match := range shorthand.FindAllStringIndex(input, -1) {
+		if strings.TrimSpace(input[start:match[0]]) != "" {
+			segments = append(segments, Segment{Text: input[start:match[0]], Rate: current.rate, Volume: current.volume})
+		}
+		marker := strings.ToLower(input[match[0]:match[1]])
+		if strings.HasPrefix(marker, "...") {
+			ms, err := strconv.ParseUint(marker[4:len(marker)-1], 10, 64)
+			if err != nil || ms > 10000 {
+				return nil, fmt.Errorf("pause must be between 0 and 10000 milliseconds")
+			}
+			pause := time.Duration(ms) * time.Millisecond
+			totalPause += pause
+			if totalPause > time.Minute {
+				return nil, fmt.Errorf("total pause time exceeds one minute")
+			}
+			segments = append(segments, Segment{Pause: pause})
+		} else {
+			switch marker {
+			case "(enojado)", "(enojada)", "(angry)":
+				current = style{1.1, 1.3}
+			case "(feliz)", "(happy)":
+				current = style{1.15, 1.1}
+			case "(sarcástico)", "(sarcástica)", "(sarcastico)", "(sarcastica)", "(sarcastic)":
+				current = style{0.9, 1}
+			case "(neutral)":
+				current = style{1, 1}
+			}
+		}
+		if len(segments) >= 512 {
+			return nil, fmt.Errorf("text is too complex")
+		}
+		start = match[1]
+	}
+	if strings.TrimSpace(input[start:]) != "" {
+		segments = append(segments, Segment{Text: input[start:], Rate: current.rate, Volume: current.volume})
+	}
+	if len(segments) == 0 {
+		return nil, fmt.Errorf("text has no speech or pauses")
 	}
 	return segments, nil
 }

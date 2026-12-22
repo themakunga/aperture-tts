@@ -83,6 +83,24 @@ character rights must be considered separately.
 The optional `glados-legacy` integration requires its own Python environment;
 configure it using the example in `config.example.yaml`.
 
+### Spanish GLaDOS voice
+
+The completed 2,000-epoch Piper model and its training checkpoint are available
+in the [model repository](https://github.com/themakunga/aperture-tts-models).
+The downloader retrieves only the inference model and its Piper configuration:
+
+```sh
+make download-voice-glados-es
+make install-voice VOICE=glados/es
+glados es 'Hola. El experimento ha terminado.'
+```
+
+Different existing files are never overwritten by the downloader. Recorded
+training settings are in [configs/training/glados-es.yaml](configs/training/glados-es.yaml).
+The checkpoint is available separately in the release for resuming training;
+the dataset is not included. The model's source recordings and other
+third-party material may be subject to separate rights.
+
 ## Command line
 
 ```sh
@@ -98,6 +116,21 @@ accepted for automation. A missing model, unavailable engine, or playback
 failure produces a nonzero exit code.
 
 ## Pauses and emphasis
+
+Use short markers in the TUI or command line:
+
+```text
+Hello...(700)(angry)Stop right there.(sarcastic)Well done.(neutral)Moving on.
+```
+
+`...(700)` inserts a pause in milliseconds; ordinary `...` remains
+punctuation. Pauses are limited to 10,000 ms each and 60,000 ms total.
+`(angry)`, `(happy)`, and `(sarcastic)` select simple speed and volume presets
+until the next preset; `(neutral)` restores the defaults. Spanish equivalents
+are `(enojado)`, `(enojada)`, `(feliz)`, `(sarcástico)`, and `(sarcástica)`;
+unaccented spellings also work. These presets approximate delivery and do not
+control the model's actual emotions or pitch. Unknown parenthesized text is
+spoken normally. The legacy GLaDOS engine cannot change its speaking rate.
 
 Plain punctuation is passed to the voice engine. An explicitly supported SSML
 subset can control pauses, volume emphasis, and speaking rate:
@@ -117,7 +150,8 @@ emotional voice control. The legacy GLaDOS engine does not support rate changes.
 Run `aperture-tts`. Use `Ctrl+E` to edit the message and `Esc` to return to
 navigation. In navigation mode, up/down select a character and left/right set
 the speed for the next playback. `Tab` changes language, `Ctrl+T` cycles
-themes, and `Ctrl+C` exits. `Enter` adds a line while editing; `Shift+Enter`
+themes, and `q` exits in navigation mode (`Ctrl+C` exits at any time).
+`Enter` adds a line while editing; `Shift+Enter`
 plays the text. Some terminals cannot distinguish `Shift+Enter`; use `Ctrl+S`
 there. Text is revealed during playback using estimated timing, not word-level
 alignment. The legacy GLaDOS engine cannot adjust its speaking rate.

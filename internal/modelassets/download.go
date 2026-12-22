@@ -26,6 +26,11 @@ var EnglishGLADOS = []Asset{
 	{"phoneme_to_id.pkl", source + "phoneme_to_id.pkl", "9e3701cc22f596ae2add7c52953208fda47d55890a6b5f16612de3fe7336259e"},
 }
 
+var SpanishGLADOS = []Asset{
+	{"model.onnx", "https://github.com/themakunga/aperture-tts-models/releases/download/glados-es-v1.0.0/model.onnx", "f23f7f31b49509fd47747c8f2e978076d0e0bc33d2d3244f2ee1b832a2618a88"},
+	{"model.onnx.json", "https://github.com/themakunga/aperture-tts-models/releases/download/glados-es-v1.0.0/model.onnx.json", "4f6a319395d8757543544652d3eb4636493dabe5cb651dc62bf220861ea87be3"},
+}
+
 func verify(path, want string) error {
 	info, err := os.Lstat(path)
 	if err != nil {

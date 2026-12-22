@@ -65,6 +65,22 @@ func TestNavigationEditingAndSpeed(t *testing.T) {
 	}
 }
 
+func TestQuitKeyDoesNotInterruptEditing(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	_, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
+	if cmd == nil {
+		t.Fatal("q did not request exit")
+	}
+	if _, ok := cmd().(tea.QuitMsg); !ok {
+		t.Fatal("q did not return a quit message")
+	}
+	next, _ := m.Update(tea.KeyPressMsg(tea.Key{Code: 'e', Mod: tea.ModCtrl}))
+	next, _ = next.(model).Update(tea.KeyPressMsg(tea.Key{Code: 'q', Text: "q"}))
+	if next.(model).input.Value() != "q" {
+		t.Fatal("q was not entered while editing")
+	}
+}
+
 func TestPlaybackTextProgress(t *testing.T) {
 	m := newModel(context.Background(), config.Config{})
 	m.playing = true
@@ -88,5 +104,42 @@ func TestRecentLinesShowLatestText(t *testing.T) {
 	got := recentLines("first\nsecond\nthird", 12, 2)
 	if strings.Contains(got, "first") || !strings.Contains(got, "second") || !strings.Contains(got, "third") {
 		t.Fatalf("unexpected visible lines: %q", got)
+	}
+}
+
+func TestLogoFitsTerminal(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.width, m.height = 240, 60
+	logoLine := "⢀⣀⣀⣀⣀⣠⣄⣀⣀⣀⣀"
+	if !strings.Contains(m.View().Content, logoLine) {
+		t.Fatal("large terminal does not show the requested logo")
+	}
+	m.width, m.height = 80, 24
+	view := m.View().Content
+	if strings.Contains(view, logoLine) || !strings.Contains(view, "APERTURE SCIENCE") {
+		t.Fatal("small terminal does not use the compact logo")
+	}
+}
+
+func TestPanelLayout(t *testing.T) {
+	for _, size := range []struct{ width, height int }{{100, 30}, {240, 60}} {
+		m := newModel(context.Background(), config.Config{})
+		next, _ := m.Update(tea.WindowSizeMsg{Width: size.width, Height: size.height})
+		lines := strings.Split(next.(model).View().Content, "\n")
+		var bottoms []int
+		for i, line := range lines {
+			for range strings.Count(line, "└") {
+				bottoms = append(bottoms, i)
+			}
+		}
+		if len(bottoms) != 2 || bottoms[0] != bottoms[1] {
+			t.Fatalf("%dx%d: panel bottoms at %v\n%s", size.width, size.height, bottoms, strings.Join(lines, "\n"))
+		}
+	}
+	m := newModel(context.Background(), config.Config{})
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 50, Height: 30})
+	view := next.(model).View().Content
+	if a, b := strings.Index(view, "TRANSMISSION"), strings.Index(view, "VOICE SELECT"); a < 0 || b < a {
+		t.Fatal("narrow terminal should place voice selection below transmission")
 	}
 }

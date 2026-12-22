@@ -1,0 +1,20 @@
+# Recorded settings from the completed Piper training run on Outer Heaven.
+voice_name: glados_es
+language: es
+phonemizer: espeak
+sample_rate: 22050
+num_speakers: 1
+num_symbols: 256
+batch_size: 24
+num_workers: 0
+validation_examples: 5
+trim_silence: true
+accelerator: mps
+devices: 1
+max_epochs: 2000
+resblock: 2
+resume_from: previous-local-training-checkpoint
+inference:
+  noise_scale: 0.667
+  length_scale: 1.0
+  noise_w: 0.8

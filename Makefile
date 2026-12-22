@@ -8,7 +8,7 @@ FORCE ?= 0
 COMMANDS := aperture-tts aperture-hook aperture-models glados wheatley cave
 VOICES := glados/es glados/en wheatley/es wheatley/en cave/es cave/en
 
-.PHONY: build test run install install-tui install-voice install-voices download-voice-glados-en \
+.PHONY: build test run install install-tui install-voice install-voices download-voice-glados-en download-voice-glados-es \
 	uninstall uninstall-tui uninstall-voice uninstall-voices
 
 build:
@@ -23,6 +23,9 @@ run:
 
 download-voice-glados-en:
 	$(GO) run ./cmd/aperture-models --dir "$(MODELS_SOURCE)" glados en
+
+download-voice-glados-es:
+	$(GO) run ./cmd/aperture-models --dir "$(MODELS_SOURCE)" glados es
 
 install: build
 	@mkdir -p "$(BIN_DIR)"

@@ -1,0 +1,9 @@
+voice_name: cave_en
+character: cave
+language: en
+locale: en-US
+phonemizer: espeak
+enabled: true
+
+dataset:
+  character: cave-johnson

@@ -96,3 +96,78 @@ uninstall-voices:
 
 uninstall-voice-%:
 	@$(MAKE) uninstall-voice VOICE="$(subst -,/,$*)"
+
+# Training configuration
+UV ?= uv
+TRAIN_PYTHON ?= .venv-training/bin/python
+TRAIN_SCRIPT := scripts/training/train.py
+TRAIN_VERSION ?= 1.0.0
+
+TRAIN_TARGETS := train train-status train-export train-publish train-clean
+
+TRAIN_VOICES := wheatley/en wheatley/es cave/en cave/es
+# TRAIN_VOICES += glados/en glados/es
+
+ifneq ($(filter $(TRAIN_TARGETS),$(MAKECMDGOALS)),)
+
+TRAIN_ARGS := $(wordlist 2,3,$(MAKECMDGOALS))
+TRAIN_CHARACTER := $(word 1,$(TRAIN_ARGS))
+TRAIN_LANGUAGE := $(word 2,$(TRAIN_ARGS))
+
+ifneq ($(words $(MAKECMDGOALS)),3)
+$(error Usage: make <train target> <wheatley|cave|cave-johnson> <en|es>)
+endif
+ifneq ($(words $(filter $(TRAIN_TARGETS),$(MAKECMDGOALS))),1)
+$(error Specify exactly one training target)
+endif
+ifeq ($(filter $(TRAIN_CHARACTER),wheatley cave cave-johnson),)
+$(error Unsupported training character: $(TRAIN_CHARACTER))
+endif
+ifeq ($(filter $(TRAIN_LANGUAGE),en es),)
+$(error Unsupported training language: $(TRAIN_LANGUAGE))
+endif
+ifneq ($(word 1,$(MAKECMDGOALS)),$(filter $(TRAIN_TARGETS),$(MAKECMDGOALS)))
+$(error The training target must come first)
+endif
+
+.PHONY: $(TRAIN_ARGS)
+
+$(TRAIN_ARGS):
+	@:
+
+endif
+
+.PHONY: train-setup train-all $(TRAIN_TARGETS)
+
+train-setup:
+	$(UV) venv --python 3.12 .venv-training
+	$(UV) pip install \
+		--python "$(TRAIN_PYTHON)" \
+		-r scripts/training/requirements.txt
+
+train:
+	$(TRAIN_PYTHON) $(TRAIN_SCRIPT) train \
+		"$(TRAIN_CHARACTER)" "$(TRAIN_LANGUAGE)"
+
+train-status:
+	$(TRAIN_PYTHON) $(TRAIN_SCRIPT) status \
+		"$(TRAIN_CHARACTER)" "$(TRAIN_LANGUAGE)"
+
+train-export:
+	$(TRAIN_PYTHON) $(TRAIN_SCRIPT) export \
+		"$(TRAIN_CHARACTER)" "$(TRAIN_LANGUAGE)"
+
+train-publish:
+	$(TRAIN_PYTHON) $(TRAIN_SCRIPT) publish \
+		"$(TRAIN_CHARACTER)" "$(TRAIN_LANGUAGE)" \
+		--version "$(TRAIN_VERSION)"
+
+train-clean:
+	$(TRAIN_PYTHON) $(TRAIN_SCRIPT) clean \
+		"$(TRAIN_CHARACTER)" "$(TRAIN_LANGUAGE)"
+
+train-all:
+	@set -e; for voice in $(TRAIN_VOICES); do \
+		$(TRAIN_PYTHON) $(TRAIN_SCRIPT) train \
+			"$${voice%/*}" "$${voice#*/}"; \
+	done

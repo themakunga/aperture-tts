@@ -1,0 +1,6 @@
+voice_name: wheatley_en
+character: wheatley
+language: en
+locale: en-GB
+phonemizer: espeak
+enabled: true

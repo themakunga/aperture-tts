@@ -1,0 +1,50 @@
+schema_version: 1
+
+engine: piper
+
+dataset:
+  root: ~/Projects/Personal/training-data
+  sample_rate: 22050
+  channels: 1
+  trim_silence: true
+
+training:
+  accelerator: auto
+  devices: 1
+  batch_size: 24
+  num_workers: 0
+  max_epochs: 2000
+  validation_examples: 5
+  num_speakers: 1
+  num_symbols: 256
+  resblock: 2
+  seed: 42
+
+checkpoints:
+  enabled: true
+  resume: true
+  every_n_epochs: 5
+  keep_best: 1
+  keep_last: true
+
+inference:
+  noise_scale: 0.667
+  length_scale: 1.0
+  noise_w: 0.8
+
+storage:
+  root: ~/.local/share/aperture-tts/training
+  reuse_dataset: true
+  reuse_preprocessed_data: true
+
+distribution:
+  repository: themakunga/aperture-tts-models
+  draft: true
+  generate_metadata: true
+  generate_checksums: true
+
+attribution:
+  owner: Valve Corporation
+  game: Portal 2
+  commercial_use: false
+  official: false

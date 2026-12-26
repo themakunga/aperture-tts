@@ -27,6 +27,22 @@ configuration example, and license notices. Available targets are Linux and
 macOS on `amd64` and `arm64`, and Windows on `amd64`. Models, Piper, and ONNX
 Runtime are installed separately.
 
+Each release also provides `aperture-tts` and `aperture-chat` as individual
+downloads named `<command>_<version>_<os>_<arch>` (with `.exe` on Windows).
+For example, after downloading the macOS ARM64 files, replace the version below
+with the release version and install them under their command names:
+
+```sh
+mkdir -p ~/.local/bin
+install -m 755 aperture-tts_v1.0.0_darwin_arm64 ~/.local/bin/aperture-tts
+install -m 755 aperture-chat_v1.0.0_darwin_arm64 ~/.local/bin/aperture-chat
+```
+
+On Windows, rename the downloaded files to `aperture-tts.exe` and
+`aperture-chat.exe` if you want to use those command names. The individual
+binaries still require the voice models and any runtime dependencies described
+below. The archives also contain the other commands and license notices.
+
 On Linux or macOS, replace the filename with the downloaded archive:
 
 ```sh
@@ -56,7 +72,7 @@ requires a configured audio player executable that accepts a WAV path; see
 English GLaDOS also requires the ONNX Runtime shared library; Piper voices
 require Piper. See the voice sections below.
 
-Each release includes a `SHA256SUMS` file for checking archive integrity. The
+Each release includes a `SHA256SUMS` file for checking the archives and individual binaries. The
 release workflow is run manually from GitHub Actions, with a patch, minor, or
 major increment or an explicit version. It checks the code before publishing.
 

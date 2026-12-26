@@ -116,15 +116,22 @@ jobs:
           done
           cp LICENSE README.md README.es.md config.example.yaml "$name/"
           cp -R third_party "$name/"
+          mkdir -p release-assets
           if [[ "$GOOS" == windows ]]; then
             7z a -tzip "$name.zip" "$name" >/dev/null
+            cp "$name.zip" release-assets/
           else
             tar -czf "$name.tar.gz" "$name"
+            cp "$name.tar.gz" release-assets/
           fi
+          for command in aperture-tts aperture-chat; do
+            asset="${command}_${RELEASE_TAG}_${GOOS}_${GOARCH}${suffix}"
+            cp "$name/$command$suffix" "release-assets/$asset"
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}-${{ matrix.arch }}
-          path: aperture-tts_*.${{ matrix.os == 'windows' && 'zip' || 'tar.gz' }}
+          path: release-assets/*
           if-no-files-found: error
           retention-days: 7
 
@@ -140,7 +147,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Publish archives and checksums
+      - name: Publish binaries, archives, and checksums
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -151,6 +158,16 @@ jobs:
           shopt -s nullglob
           archives=(aperture-tts_*.tar.gz aperture-tts_*.zip)
           if [[ ${#archives[@]} -ne 5 ]]; then echo 'Expected five archives.' >&2; exit 1; fi
-          sha256sum "${archives[@]}" > SHA256SUMS
-          gh release create "$RELEASE_TAG" "${archives[@]}" SHA256SUMS \
+          binaries=()
+          for target in linux_amd64 linux_arm64 darwin_amd64 darwin_arm64 windows_amd64; do
+            suffix=''
+            if [[ "$target" == windows_* ]]; then suffix='.exe'; fi
+            for command in aperture-tts aperture-chat; do
+              file="${command}_${RELEASE_TAG}_${target}${suffix}"
+              if [[ ! -f "$file" ]]; then echo "Missing $file" >&2; exit 1; fi
+              binaries+=("$file")
+            done
+          done
+          sha256sum "${archives[@]}" "${binaries[@]}" > SHA256SUMS
+          gh release create "$RELEASE_TAG" "${archives[@]}" "${binaries[@]}" SHA256SUMS \
             --target "$GITHUB_SHA" --title "$RELEASE_TAG" --generate-notes --latest

@@ -110,7 +110,8 @@ jobs:
           mkdir -p "$name"
           suffix=''
           if [[ "$GOOS" == windows ]]; then suffix='.exe'; fi
-          for command in aperture-tts aperture-hook aperture-models glados wheatley cave; do
+          for command in aperture-tts aperture-chat aperture-hook aperture-models \
+            glados wheatley cave; do
             go build -trimpath -o "$name/$command$suffix" "./cmd/$command"
           done
           cp LICENSE README.md README.es.md config.example.yaml "$name/"

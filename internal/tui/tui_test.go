@@ -7,6 +7,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/themakunga/aperture-tts/internal/chat"
 	"github.com/themakunga/aperture-tts/internal/config"
 )
 
@@ -31,6 +34,137 @@ func TestSelectionAndSubmit(t *testing.T) {
 	next, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter, Mod: tea.ModShift}))
 	if cmd == nil || !next.(model).busy {
 		t.Fatal("shift-enter did not start synthesis")
+	}
+}
+
+func TestChatResponseKeepsHistoryAndDraftOnError(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	m.busy = true
+	m.input.SetValue("Hello")
+	next, cmd := m.Update(chatReply{text: "Hi", user: "Hello", character: "glados", language: "en", rate: 1})
+	m = next.(model)
+	if cmd == nil || len(m.history) != 2 || m.input.Value() != "" || !strings.Contains(m.View().Content, "Hi") {
+		t.Fatal("chat response was not retained")
+	}
+	m.input.SetValue("Draft")
+	next, _ = m.Update(chatReply{err: context.DeadlineExceeded})
+	if next.(model).busy || next.(model).input.Value() != "Draft" {
+		t.Fatal("failed reply lost the draft")
+	}
+}
+
+func TestChatDisplaysSpeakerAndRightAlignedUser(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	m.history = []chat.Message{{Role: "user", Content: "Hello"}, {Role: "assistant", Content: "Hi", Name: "wheatley"}}
+	view := m.View().Content
+	plain := ansi.Strip(view)
+	if !strings.Contains(plain, "WHEATLEY") || !strings.Contains(plain, "YOU") || !strings.Contains(plain, "╭") || !strings.Contains(plain, "     ╭") || !strings.Contains(view, "\x1b[1;38;") {
+		t.Fatalf("unexpected chat layout: %s", view)
+	}
+}
+
+func TestChatScroll(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	m.history = []chat.Message{{Role: "user", Content: "first"}, {Role: "assistant", Name: "glados", Content: "second"}, {Role: "user", Content: "third"}, {Role: "assistant", Name: "wheatley", Content: "last"}}
+	up := tea.KeyPressMsg(tea.Key{Code: tea.KeyUp, Mod: tea.ModShift})
+	down := tea.KeyPressMsg(tea.Key{Code: tea.KeyDown, Mod: tea.ModShift})
+	for range 100 {
+		next, _ := m.Update(up)
+		m = next.(model)
+	}
+	if !strings.Contains(ansi.Strip(m.View().Content), "first") {
+		t.Fatal("oldest message not visible")
+	}
+	limit := m.scroll
+	next, _ := m.Update(up)
+	if next.(model).scroll != limit {
+		t.Fatal("scroll passed the beginning")
+	}
+	for range 100 {
+		next, _ := m.Update(down)
+		m = next.(model)
+	}
+	if m.scroll != 0 || !strings.Contains(ansi.Strip(m.View().Content), "last") {
+		t.Fatal("latest message not visible")
+	}
+}
+
+func TestLongReplyStartsAtBeginningAndCanScrollToEnd(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	longReply := "first marker\n" + strings.Repeat("middle line\n", 20) + "last marker"
+	next, _ := m.Update(chatReply{text: longReply, user: "hello", character: "glados", language: "en", rate: 1})
+	m = next.(model)
+	if !strings.Contains(ansi.Strip(m.View().Content), "first marker") {
+		t.Fatal("long reply starts outside the viewport")
+	}
+	down := tea.KeyPressMsg(tea.Key{Code: tea.KeyDown, Mod: tea.ModShift})
+	for range 100 {
+		next, _ = m.Update(down)
+		m = next.(model)
+	}
+	if !strings.Contains(ansi.Strip(m.View().Content), "last marker") {
+		t.Fatal("end of long reply is unreachable")
+	}
+}
+
+func TestChatUsesAvailableHeight(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	next, _ := m.Update(tea.WindowSizeMsg{Width: 100, Height: 50})
+	if next.(model).historyHeight() <= 12 {
+		t.Fatal("chat history is capped despite available space")
+	}
+}
+
+func TestShortChatAlignsToBottom(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	m.history = []chat.Message{{Role: "user", Content: "Hello"}}
+	lines := strings.Split(ansi.Strip(m.View().Content), "\n")
+	for i, line := range lines {
+		if strings.Contains(line, "NAVIGATION") {
+			if i == 0 || !strings.Contains(lines[i-1], "╰") {
+				t.Fatal("message is not aligned to the bottom")
+			}
+			return
+		}
+	}
+	t.Fatal("navigation line not found")
+}
+
+func TestChatInputAtBottomOfPanel(t *testing.T) {
+	for _, size := range []struct{ width, height int }{{80, 24}, {240, 60}} {
+		m := newModel(context.Background(), config.Config{})
+		m.chatMode = true
+		next, _ := m.Update(tea.WindowSizeMsg{Width: size.width, Height: size.height})
+		m = next.(model)
+		lines := strings.Split(ansi.Strip(m.View().Content), "\n")
+		mode, bottom := -1, -1
+		for i, line := range lines {
+			if strings.Contains(line, "NAVIGATION") {
+				mode = i
+			}
+			if strings.Contains(line, "└") {
+				bottom = i
+			}
+		}
+		if mode < 0 || bottom-mode != lipgloss.Height(m.input.View())+1 {
+			t.Fatalf("%dx%d: mode at %d, bottom at %d", size.width, size.height, mode, bottom)
+		}
+	}
+}
+
+func TestEnterSubmitsChat(t *testing.T) {
+	m := newModel(context.Background(), config.Config{})
+	m.chatMode = true
+	m.input.SetValue("Hello")
+	next, cmd := m.Update(tea.KeyPressMsg(tea.Key{Code: tea.KeyEnter}))
+	if cmd == nil || !next.(model).busy {
+		t.Fatal("enter did not submit chat")
 	}
 }
 

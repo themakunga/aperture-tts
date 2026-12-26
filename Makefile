@@ -5,10 +5,11 @@ MODELS_SOURCE ?= models
 VOICE ?=
 FORCE ?= 0
 
-COMMANDS := aperture-tts aperture-hook aperture-models glados wheatley cave
+COMMANDS := aperture-tts aperture-chat aperture-hook aperture-models glados wheatley cave
+TUI_COMMANDS := aperture-tts aperture-chat
 VOICES := glados/es glados/en wheatley/es wheatley/en cave/es cave/en
 
-.PHONY: build test run install install-tui install-voice install-voices download-voice-glados-en download-voice-glados-es \
+.PHONY: build test run run-chat login-chat chat-models install install-tui install-voice install-voices download-voice-glados-en download-voice-glados-es \
 	uninstall uninstall-tui uninstall-voice uninstall-voices
 
 build:
@@ -20,6 +21,15 @@ test:
 
 run:
 	$(GO) run ./cmd/aperture-tts
+
+run-chat:
+	$(GO) run ./cmd/aperture-chat
+
+login-chat:
+	$(GO) run ./cmd/aperture-chat --login
+
+chat-models:
+	$(GO) run ./cmd/aperture-chat --models
 
 download-voice-glados-en:
 	$(GO) run ./cmd/aperture-models --dir "$(MODELS_SOURCE)" glados en
@@ -38,10 +48,13 @@ install: build
 
 install-tui:
 	@mkdir -p bin "$(BIN_DIR)"
-	$(GO) build -o bin/aperture-tts ./cmd/aperture-tts
-	@if [ -e "$(BIN_DIR)/aperture-tts" ] && ! cmp -s bin/aperture-tts "$(BIN_DIR)/aperture-tts" && [ "$(FORCE)" != 1 ]; then \
-		echo "Refusing to overwrite $(BIN_DIR)/aperture-tts; use FORCE=1." >&2; exit 1; fi
-	install -m 755 bin/aperture-tts "$(BIN_DIR)/aperture-tts"
+	@set -e; for name in $(TUI_COMMANDS); do $(GO) build -o "bin/$$name" "./cmd/$$name"; done
+	@set -e; for name in $(TUI_COMMANDS); do \
+		if [ -e "$(BIN_DIR)/$$name" ] && ! cmp -s "bin/$$name" "$(BIN_DIR)/$$name" && [ "$(FORCE)" != 1 ]; then \
+			echo "Refusing to overwrite $(BIN_DIR)/$$name; use FORCE=1." >&2; exit 1; \
+		fi; \
+	done
+	@set -e; for name in $(TUI_COMMANDS); do install -m 755 "bin/$$name" "$(BIN_DIR)/$$name"; done
 
 install-voice:
 	@case "$(VOICE)" in glados/es|glados/en|wheatley/es|wheatley/en|cave/es|cave/en) ;; \
@@ -76,7 +89,7 @@ install-voice-%:
 	@$(MAKE) install-voice VOICE="$(subst -,/,$*)"
 
 uninstall-tui:
-	rm -f "$(BIN_DIR)/aperture-tts"
+	@set -e; for name in $(TUI_COMMANDS); do rm -f "$(BIN_DIR)/$$name"; done
 
 uninstall:
 	@set -e; for name in $(COMMANDS); do rm -f "$(BIN_DIR)/$$name"; done

@@ -11,8 +11,8 @@
 
 Licensed under the [Aperture TTS Non-Commercial License](LICENSE).
 
-Local text-to-speech commands and a terminal UI for GLaDOS, Wheatley, and Cave
-Johnson in Spanish and English. The Go application runs the original English
+Local text-to-speech commands, a voice-testing terminal UI, and a conversational
+terminal chat for GLaDOS, Wheatley, and Cave Johnson in Spanish and English. The Go application runs the original English
 GLaDOS ONNX models through ONNX Runtime and supports compatible Piper voices
 and the original English GLaDOS command as alternative engines. Character
 models are distributed separately.
@@ -22,7 +22,7 @@ models are distributed separately.
 ### Download a release
 
 Download the archive for your system from [GitHub Releases](https://github.com/themakunga/aperture-tts/releases/latest)
-once a release has been published. Archives contain all six commands, the
+once a release has been published. Archives contain all seven commands, the
 configuration example, and license notices. Available targets are Linux and
 macOS on `amd64` and `arm64`, and Windows on `amd64`. Models, Piper, and ONNX
 Runtime are installed separately.
@@ -33,7 +33,7 @@ On Linux or macOS, replace the filename with the downloaded archive:
 tar -xzf aperture-tts_v1.0.0_darwin_arm64.tar.gz
 cd aperture-tts_v1.0.0_darwin_arm64
 mkdir -p ~/.local/bin
-cp aperture-tts aperture-hook aperture-models glados wheatley cave ~/.local/bin/
+cp aperture-tts aperture-chat aperture-hook aperture-models glados wheatley cave ~/.local/bin/
 ```
 
 Choose `linux_amd64`, `linux_arm64`, `darwin_amd64`, or `darwin_arm64` for your
@@ -70,7 +70,7 @@ later as a shared library:
 go install ./cmd/...
 ```
 
-This installs `glados`, `wheatley`, `cave`, `aperture-tts`,
+This installs `glados`, `wheatley`, `cave`, `aperture-tts`, `aperture-chat`,
 `aperture-hook`, and `aperture-models` in `$(go env GOPATH)/bin`. Ensure that directory is on `PATH`.
 On macOS, playback uses `afplay`; on Linux, it uses the first available of
 `pw-play`, `paplay`, and `aplay`. A different executable can be configured.
@@ -207,12 +207,72 @@ The default theme is `aperture`. Other themes are `tokyo-night`,
 `catppuccin-mocha`, `cyberpunk`, and `solarized-dark`. Set `ui.theme` in YAML
 for the initial theme.
 
+## Conversational chat
+
+`aperture-chat` uses the same voice models, player, themes, and voice configuration
+as `aperture-tts`. Install the desired character and language voice first, following
+the voice setup above. The selected character also determines the conversational
+personality; messages are read aloud using the selected voice and language.
+
+### Connect a ChatGPT plan
+
+An eligible ChatGPT plan can be connected without an API key:
+
+1. Run `aperture-chat --login`. Open the displayed URL, sign in, and approve
+   ChatGPT plan usage for the application.
+2. Run `aperture-chat --models` and choose a model from the returned list.
+3. Create `~/.aperture-chat.yaml` and replace `MODEL_NAME` with that model:
+
+   ```yaml
+   provider: chatgpt
+   model: MODEL_NAME
+   ```
+
+4. Run `chmod 600 ~/.aperture-chat.yaml` on Unix, then start `aperture-chat`.
+
+The app stores the ChatGPT session separately in the operating system's user
+configuration directory with owner-only permissions, and renews it as needed.
+Manage access and limits at [ChatGPT usage settings](https://chatgpt.com/settings/usage).
+From a source checkout, `make login-chat`, `make chat-models`, and `make run-chat`
+are alternatives to the installed commands.
+
+### Connect an API provider
+
+To use an API key instead, configure `~/.aperture-chat.yaml` with private
+permissions (`chmod 600`) and your provider's API key:
+
+```yaml
+provider: openai
+api_key: 'YOUR_API_KEY'
+model: gpt-5.2
+```
+
+API providers are `openai` (also `codex`), `claude`, and `gemini`. Set the key
+and model for the selected provider. API usage is billed separately; CLI login
+credentials and ChatGPT subscriptions are not API keys.
+
+### Chat controls
+
+- `Ctrl+E`: edit a message; `Esc`: return to navigation.
+- `Enter`: send the message. `Shift+Enter` and `Ctrl+S` also send it.
+- `Up`/`Down`: select a character in navigation mode; `Left`/`Right`: change speed.
+- `Tab`: change language; `Ctrl+T`: change theme.
+- `Shift+Up`/`Shift+Down`: scroll the conversation.
+- `q`: exit in navigation mode; `Ctrl+C`: exit at any time.
+
+Use `--chat-config PATH` to choose a different chat configuration and
+`--config PATH` for a different voice configuration. Conversation history is
+held in memory and sent to the selected provider; OpenAI response storage is
+disabled. No model tools are supplied. The configured local TTS engine and
+audio player still run to synthesize and play responses.
+
 ## Make targets
 
-`make build`, `make test`, and `make run` build, test, and start the TUI.
+`make build`, `make test`, and `make run` build, test, and start the TTS UI.
+
 `make install` installs all commands into `~/.local/bin`; `make install-tui`
-installs only the TUI. `make uninstall` removes the commands, and
-`make uninstall-tui` removes only the TUI. Set `BIN_DIR` to use another path.
+installs `aperture-tts` and `aperture-chat`. `make uninstall` removes the commands,
+and `make uninstall-tui` removes both TUIs. Set `BIN_DIR` to use another path.
 
 To install or remove voice files from the standard data directory:
 

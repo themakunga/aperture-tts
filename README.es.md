@@ -33,7 +33,7 @@ En Linux o macOS, sustituye el nombre por el archivo descargado:
 tar -xzf aperture-tts_v1.0.0_darwin_arm64.tar.gz
 cd aperture-tts_v1.0.0_darwin_arm64
 mkdir -p ~/.local/bin
-cp aperture-tts aperture-hook aperture-models glados wheatley cave ~/.local/bin/
+cp aperture-tts aperture-chat aperture-hook aperture-models glados wheatley cave ~/.local/bin/
 ```
 
 Elige `linux_amd64`, `linux_arm64`, `darwin_amd64` o `darwin_arm64` según tu
@@ -71,7 +71,7 @@ como biblioteca compartida:
 go install ./cmd/...
 ```
 
-Se instalan `glados`, `wheatley`, `cave`, `aperture-tts`, `aperture-hook` y
+Se instalan `glados`, `wheatley`, `cave`, `aperture-tts`, `aperture-chat`, `aperture-hook` y
 `aperture-models` en `$(go env GOPATH)/bin`. Agrega ese directorio a `PATH`.
 En macOS la reproducción usa `afplay`; en Linux usa el primero disponible entre
 `pw-play`, `paplay` y `aplay`. También puedes configurar otro ejecutable.
@@ -207,8 +207,8 @@ YAML para elegir el tema inicial.
 
 `make build`, `make test` y `make run` compilan, ejecutan las pruebas e inician
 la TUI. `make install` instala todos los comandos en `~/.local/bin`;
-`make install-tui` instala solo la TUI. `make uninstall` elimina los comandos
-y `make uninstall-tui` elimina solo la TUI. Usa `BIN_DIR` para cambiar la ruta.
+`make install-tui` instala solo `aperture-tts` y `aperture-chat`. `make uninstall`
+elimina los comandos y `make uninstall-tui` elimina esas dos TUI. Usa `BIN_DIR` para cambiar la ruta.
 
 ```sh
 make install-voice VOICE=glados/es

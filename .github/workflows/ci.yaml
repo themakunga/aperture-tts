@@ -37,6 +37,8 @@ jobs:
           args: --disable=errcheck
       - name: Lint workflows
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Build terminal applications
+        run: go build ./cmd/aperture-tts ./cmd/aperture-chat
       - name: Test with race detector and coverage
         run: go test -race -coverprofile=coverage.out ./...
       - name: Report coverage
